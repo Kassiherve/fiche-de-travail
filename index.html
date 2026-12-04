@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#c8102e"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Réserves">
+<title>Fiches de réserves</title>
+<style>:root{--bg:#f5f6f8;--tx:#1a1f2b;--bd:#d8dce3;--ac:#c8102e}@media (prefers-color-scheme:dark){:root{--bg:#14161b;--tx:#eef0f4;--bd:#343a46}}
+html,body{height:100%;margin:0}body{background:var(--bg);color:var(--tx);font:16px system-ui,Arial,sans-serif}
+#g{display:flex;align-items:center;justify-content:center;height:100%;padding:18px;box-sizing:border-box}form{width:100%;max-width:340px}
+input,button{width:100%;box-sizing:border-box;padding:12px;border-radius:8px;font:inherit;margin-top:10px}input{border:1px solid var(--bd);background:transparent;color:var(--tx)}
+button{border:0;background:var(--ac);color:#fff;font-weight:600}#m{font-size:14px;min-height:20px}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--bg)}</style></head><body>
+<div id="g"><form id="f"><h1 style="font-size:20px">Accès équipe</h1><input id="c" type="password" placeholder="Code d’accès" autocomplete="off" autocapitalize="off"><button>Ouvrir</button><p id="m"></p></form></div>
+<iframe id="app" hidden allow="camera"></iframe>
+<script>
+const $=i=>document.getElementById(i),B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),E=new TextEncoder();let P=null,U=null;
+async function load(){const r=await fetch('app.enc');return B((await r.text()).trim())}
+window.__show=n=>{$('app').srcdoc=P[n].replace('src="jspdf.umd.min.js"','src="'+U+'"')};
+async function go(key,d){P=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},key,d.slice(28))));U=URL.createObjectURL(new Blob([P.jspdf],{type:'text/javascript'}));$('g').hidden=true;$('app').hidden=false;window.__show('home')}
+(async()=>{try{const k=localStorage.getItem('fr_k');if(k)await go(await crypto.subtle.importKey('raw',B(k),'AES-GCM',false,['decrypt']),await load())}catch(e){try{localStorage.removeItem('fr_k')}catch(x){}}})();
+$('f').onsubmit=async e=>{e.preventDefault();$('m').textContent='Vérification…';let key;try{const d=await load(),km=await crypto.subtle.importKey('raw',E.encode($('c').value.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
+key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:d.slice(0,16),iterations:600000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},true,['decrypt']);await go(key,d)}catch(x){$('m').textContent='Code incorrect (ou pas de connexion au premier accès).';return}
+try{localStorage.setItem('fr_k',btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key)))))}catch(x){}};
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__r){window.__r=1;location.reload()}});navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})}
+</script></body></html>
